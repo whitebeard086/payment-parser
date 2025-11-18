@@ -49,7 +49,7 @@ function findAccount(accounts, accountId) {
  * @returns {object|null} Error object if invalid, null if valid
  */
 function validateAccountIdFormat(accountId) {
-  if (!accountId || typeof accountId !== 'string' || accountId.length === 0) {
+  if (!accountId || typeof accountId !== 'string' || accountId.trim().length === 0) {
     return {
       code: STATUS_CODES.AC04,
       message: STATUS_MESSAGES.AC04,
@@ -167,8 +167,26 @@ function validateDateFormat(dateStr) {
  * @returns {object} Validation result with isValid flag and error details
  */
 function validateTransaction(parsedData, accounts) {
-  // 1. Validate amount is positive integer
-  if (parsedData.amount === null || parsedData.amount <= 0) {
+  // Validate accounts array is not empty
+  if (!accounts || !Array.isArray(accounts) || accounts.length === 0) {
+    return {
+      isValid: false,
+      error: {
+        code: STATUS_CODES.AC03,
+        message: 'No accounts provided',
+      },
+    };
+  }
+
+  // Validate amount is positive integer
+  if (
+    parsedData.amount === null ||
+    typeof parsedData.amount !== 'number' ||
+    Number.isNaN(parsedData.amount) ||
+    !Number.isFinite(parsedData.amount) ||
+    !Number.isInteger(parsedData.amount) ||
+    parsedData.amount <= 0
+  ) {
     return {
       isValid: false,
       error: {
@@ -178,7 +196,7 @@ function validateTransaction(parsedData, accounts) {
     };
   }
 
-  // 2. Validate account ID format for both accounts
+  // Validate account ID format for both accounts
   const debitAccountFormatError = validateAccountIdFormat(parsedData.debitAccount);
   if (debitAccountFormatError) {
     return {
@@ -195,7 +213,7 @@ function validateTransaction(parsedData, accounts) {
     };
   }
 
-  // 3. Validate date format if provided
+  // Validate date format if provided
   if (parsedData.executeBy !== null) {
     const dateFormatError = validateDateFormat(parsedData.executeBy);
     if (dateFormatError) {
@@ -206,7 +224,7 @@ function validateTransaction(parsedData, accounts) {
     }
   }
 
-  // 4. Validate currency is supported
+  // Validate currency is supported
   if (!parsedData.currency || SUPPORTED_CURRENCIES.indexOf(parsedData.currency) === -1) {
     return {
       isValid: false,
@@ -217,7 +235,7 @@ function validateTransaction(parsedData, accounts) {
     };
   }
 
-  // 5. Validate both accounts exist in accounts array
+  // Validate both accounts exist in accounts array
   const debitAccount = findAccount(accounts, parsedData.debitAccount);
   if (!debitAccount) {
     return {
@@ -240,7 +258,7 @@ function validateTransaction(parsedData, accounts) {
     };
   }
 
-  // 6. Validate debit and credit accounts are different
+  // Validate debit and credit accounts are different
   if (parsedData.debitAccount === parsedData.creditAccount) {
     return {
       isValid: false,
@@ -251,7 +269,91 @@ function validateTransaction(parsedData, accounts) {
     };
   }
 
-  // 7. Validate account currencies match
+  // Validate debit account has required properties
+  if (!debitAccount.id || typeof debitAccount.id !== 'string') {
+    return {
+      isValid: false,
+      error: {
+        code: STATUS_CODES.AC03,
+        message: `Account not found: ${parsedData.debitAccount} (missing or invalid id)`,
+      },
+    };
+  }
+
+  if (
+    debitAccount.currency === undefined ||
+    debitAccount.currency === null ||
+    typeof debitAccount.currency !== 'string' ||
+    debitAccount.currency.trim().length === 0
+  ) {
+    return {
+      isValid: false,
+      error: {
+        code: STATUS_CODES.AC03,
+        message: `Account ${parsedData.debitAccount} is missing currency property`,
+      },
+    };
+  }
+
+  if (
+    debitAccount.balance === undefined ||
+    debitAccount.balance === null ||
+    typeof debitAccount.balance !== 'number' ||
+    Number.isNaN(debitAccount.balance) ||
+    !Number.isFinite(debitAccount.balance)
+  ) {
+    return {
+      isValid: false,
+      error: {
+        code: STATUS_CODES.AC03,
+        message: `Account ${parsedData.debitAccount} is missing balance property`,
+      },
+    };
+  }
+
+  // Validate credit account has required properties
+  if (!creditAccount.id || typeof creditAccount.id !== 'string') {
+    return {
+      isValid: false,
+      error: {
+        code: STATUS_CODES.AC03,
+        message: `Account not found: ${parsedData.creditAccount} (missing or invalid id)`,
+      },
+    };
+  }
+
+  if (
+    creditAccount.currency === undefined ||
+    creditAccount.currency === null ||
+    typeof creditAccount.currency !== 'string' ||
+    creditAccount.currency.trim().length === 0
+  ) {
+    return {
+      isValid: false,
+      error: {
+        code: STATUS_CODES.AC03,
+        message: `Account ${parsedData.creditAccount} is missing currency property`,
+      },
+    };
+  }
+
+  if (
+    creditAccount.balance === undefined ||
+    creditAccount.balance === null ||
+    typeof creditAccount.balance !== 'number' ||
+    Number.isNaN(creditAccount.balance) ||
+    !Number.isFinite(creditAccount.balance)
+  ) {
+    return {
+      isValid: false,
+      error: {
+        code: STATUS_CODES.AC03,
+        message: `Account ${parsedData.creditAccount} is missing balance property`,
+      },
+    };
+  }
+
+  // Validate account currencies match each other
   if (debitAccount.currency !== creditAccount.currency) {
     return {
       isValid: false,
@@ -262,13 +364,24 @@ function validateTransaction(parsedData, accounts) {
     };
   }
 
-  // 8. Validate sufficient funds in debit account
+  // Validate instruction currency matches account currencies
+  if (parsedData.currency !== debitAccount.currency.toUpperCase()) {
+    return {
+      isValid: false,
+      error: {
+        code: STATUS_CODES.CU01,
+        message: `${STATUS_MESSAGES.CU01}: instruction specifies ${parsedData.currency}, but accounts use ${debitAccount.currency.toUpperCase()}`,
+      },
+    };
+  }
+
+  // Validate sufficient funds in debit account
   if (debitAccount.balance < parsedData.amount) {
     return {
       isValid: false,
       error: {
         code: STATUS_CODES.AC01,
-        message: `${STATUS_MESSAGES.AC01}: account ${parsedData.debitAccount} has ${debitAccount.balance} ${debitAccount.currency}, needs ${parsedData.amount} ${parsedData.currency}`,
+        message: `${STATUS_MESSAGES.AC01}: account ${parsedData.debitAccount} has ${debitAccount.balance} ${debitAccount.currency}, needs at least ${parsedData.amount} ${parsedData.currency} to execute transaction`,
       },
     };
   }

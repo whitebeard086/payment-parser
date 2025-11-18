@@ -1,5 +1,5 @@
 const { createHandler } = require('@app-core/server');
-const processPaymentInstruction = require('../../services/payment-instructions/process-payment-instruction');
+const processPaymentInstructionService = require('../../services/payment-instructions/process-payment-instruction');
 
 module.exports = createHandler({
   path: '/payment-instructions',
@@ -9,7 +9,7 @@ module.exports = createHandler({
     const payload = rc.body;
 
     // Process the payment instruction
-    const response = await processPaymentInstruction(payload);
+    const response = await processPaymentInstructionService(payload);
 
     // Determine HTTP status code based on transaction status
     // 200 for successful (AP00) and pending (AP02) transactions

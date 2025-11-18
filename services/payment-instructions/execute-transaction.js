@@ -47,25 +47,33 @@ function buildAccountsResponse(accounts, debitAccountId, creditAccountId, applyC
     // Check if this account is involved in the transaction
     if (account.id === debitAccountId) {
       // Debit account (losing money)
-      const balanceBefore = account.balance;
+      const balanceBefore = account.balance !== undefined ? account.balance : 0;
       const balanceAfter = applyChanges ? balanceBefore - amount : balanceBefore;
+      const currency =
+        account.currency && typeof account.currency === 'string'
+          ? account.currency.toUpperCase()
+          : 'UNKNOWN';
 
       result.push({
         id: account.id,
         balance: balanceAfter,
         balance_before: balanceBefore,
-        currency: account.currency.toUpperCase(),
+        currency,
       });
     } else if (account.id === creditAccountId) {
       // Credit account (gaining money)
-      const balanceBefore = account.balance;
+      const balanceBefore = account.balance !== undefined ? account.balance : 0;
       const balanceAfter = applyChanges ? balanceBefore + amount : balanceBefore;
+      const currency =
+        account.currency && typeof account.currency === 'string'
+          ? account.currency.toUpperCase()
+          : 'UNKNOWN';
 
       result.push({
         id: account.id,
         balance: balanceAfter,
         balance_before: balanceBefore,
-        currency: account.currency.toUpperCase(),
+        currency,
       });
     }
   }
