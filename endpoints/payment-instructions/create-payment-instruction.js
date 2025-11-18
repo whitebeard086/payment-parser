@@ -14,9 +14,10 @@ module.exports = createHandler({
     // Determine HTTP status code based on transaction status
     // 200 for successful (AP00) and pending (AP02) transactions
     // 400 for all validation errors and parsing failures
-    const httpStatus = response.status === 'failed'
-      ? helpers.http_statuses.HTTP_400_BAD_REQUEST
-      : helpers.http_statuses.HTTP_200_OK;
+    const httpStatus =
+      response.status === 'failed'
+        ? helpers.http_statuses.HTTP_400_BAD_REQUEST
+        : helpers.http_statuses.HTTP_200_OK;
 
     return {
       status: httpStatus,
@@ -24,4 +25,3 @@ module.exports = createHandler({
     };
   },
 });
-

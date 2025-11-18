@@ -5,25 +5,25 @@ const SUPPORTED_CURRENCIES = ['NGN', 'USD', 'GBP', 'GHS'];
 const STATUS_CODES = {
   // Amount validation
   AM01: 'AM01',
-  
+
   // Currency validation
   CU01: 'CU01',
   CU02: 'CU02',
-  
+
   // Account validation
   AC01: 'AC01',
   AC02: 'AC02',
   AC03: 'AC03',
   AC04: 'AC04',
-  
+
   // Date validation
   DT01: 'DT01',
-  
+
   // Syntax/parsing errors
   SY01: 'SY01',
   SY02: 'SY02',
   SY03: 'SY03',
-  
+
   // Success codes
   AP00: 'AP00',
   AP02: 'AP02',
@@ -70,4 +70,3 @@ module.exports = {
   TRANSACTION_TYPES,
   KEYWORDS,
 };
-

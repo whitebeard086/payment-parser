@@ -7,20 +7,18 @@ const { STATUS_CODES, STATUS_MESSAGES } = require('./constants');
 /**
  * Process a payment instruction request
  * Orchestrates parsing, validation, and execution of payment instructions
- * 
+ *
  * @param {object} serviceData - Request payload containing accounts and instruction
  * @returns {object} Transaction result with status and account updates
  */
 function processPaymentInstruction(serviceData) {
   // Validate request payload structure
-  const payloadSpec = validator.parse(`
-    root {
-      accounts is a required array
-      instruction is a required string
-    }
-  `);
+  const parsedSpec = validator.parse(`root{
+    accounts is a required array
+    instruction is a required string
+  }`);
 
-  const validatedData = validator.validate(serviceData, payloadSpec);
+  const validatedData = validator.validate(serviceData, parsedSpec);
 
   // Extract accounts and instruction from validated data
   const { accounts, instruction } = validatedData;
@@ -55,4 +53,3 @@ function processPaymentInstruction(serviceData) {
 }
 
 module.exports = processPaymentInstruction;
-
